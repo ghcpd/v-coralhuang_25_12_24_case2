@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""Run the test suite, benchmarks, and print metrics/logs summary."""
+import subprocess
+import sys
+import time
+from user_display import metrics, collected_logs
+
+print("Running tests (pytest)...")
+res = subprocess.run([sys.executable, "-m", "pytest", "-q"], check=False)
+if res.returncode != 0:
+    print("Some tests failed.")
+    sys.exit(res.returncode)
+
+# print metrics and logs
+print("\n--- METRICS SNAPSHOT ---")
+print(metrics.snapshot())
+print("\n--- RECENT LOGS (up to 20) ---")
+for r in collected_logs[-20:]:
+    print(r)
+
+# run the performance benchmark from tests (simple re-run)
+print("\nRe-running benchmarks for timing output...")
+import time as _time
+from tests.test_user_display import make_users, display_users, filter_users, get_user_by_id
+users = make_users(50000)
+_t0 = _time.perf_counter(); display_users(users, fmt="compact"); _dt = (_time.perf_counter()-_t0)*1000
+print(f"Display 50,000 users: {int(_dt)} ms")
+_t0 = _time.perf_counter(); filter_users(users, {"name": "User"}); _dt = (_time.perf_counter()-_t0)*1000
+print(f"Filter 50,000 users: {int(_dt)} ms")
+_t0 = _time.perf_counter();
+for i in range(1,201): get_user_by_id(users, i*2)
+_dt = (_time.perf_counter()-_t0)/200*1000
+print(f"ID lookup (avg): {_dt:.2f} ms")
+
+print("\nAll checks passed.")
+sys.exit(0)

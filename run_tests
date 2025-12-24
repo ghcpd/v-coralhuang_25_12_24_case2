@@ -1,0 +1,47 @@
+#!/bin/bash
+# Test runner script for user_display module
+# Usage: ./run_tests
+
+set -e
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+echo "========================================"
+echo "USER DISPLAY MODULE - TEST SUITE"
+echo "========================================"
+echo ""
+
+# Check if pytest is available
+if ! python -m pytest --version &>/dev/null; then
+    echo "ERROR: pytest not found. Install with: pip install pytest"
+    exit 1
+fi
+
+# Run tests
+echo "Running all tests..."
+python -m pytest "$SCRIPT_DIR/tests" -v --tb=short -x
+
+TEST_EXIT=$?
+
+if [ $TEST_EXIT -ne 0 ]; then
+    echo ""
+    echo "TESTS FAILED"
+    exit $TEST_EXIT
+fi
+
+echo ""
+echo "========================================"
+echo "ALL TESTS PASSED"
+echo "========================================"
+
+# Run metrics report
+echo ""
+echo "Generating metrics report..."
+python -c "
+import sys
+sys.path.insert(0, '$SCRIPT_DIR')
+from tests import run_tests
+run_tests()
+"
+
+exit 0
